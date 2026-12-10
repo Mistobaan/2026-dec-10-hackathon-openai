@@ -1,0 +1,199 @@
+{
+  "type": "excalidrawlib",
+  "version": 2,
+  "source": "Diagrams",
+  "libraryItems": [
+    {
+      "id": "Worker-module",
+      "status": "unpublished",
+      "created": 0,
+      "name": "Worker module",
+      "elements": [
+        {
+          "id": "case",
+          "type": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 38,
+          "height": 24,
+          "strokeColor": "#244763",
+          "backgroundColor": "#244763",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "chip",
+          "type": "rectangle",
+          "x": 3,
+          "y": 4,
+          "width": 18,
+          "height": 16,
+          "strokeColor": "#244763",
+          "backgroundColor": "#72d9bd",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "pin",
+          "type": "rectangle",
+          "x": 25,
+          "y": 5,
+          "width": 9,
+          "height": 4,
+          "strokeColor": "#244763",
+          "backgroundColor": "#d4e7ed",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "pin2",
+          "type": "rectangle",
+          "x": 25,
+          "y": 15,
+          "width": 9,
+          "height": 4,
+          "strokeColor": "#244763",
+          "backgroundColor": "#d4e7ed",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        }
+      ]
+    },
+    {
+      "id": "Worker-memory",
+      "status": "unpublished",
+      "created": 0,
+      "name": "Worker memory",
+      "elements": [
+        {
+          "id": "case",
+          "type": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 38,
+          "height": 24,
+          "strokeColor": "#244763",
+          "backgroundColor": "#244763",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "chip",
+          "type": "rectangle",
+          "x": 3,
+          "y": 4,
+          "width": 18,
+          "height": 16,
+          "strokeColor": "#244763",
+          "backgroundColor": "#efb455",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "pin",
+          "type": "rectangle",
+          "x": 25,
+          "y": 5,
+          "width": 9,
+          "height": 4,
+          "strokeColor": "#244763",
+          "backgroundColor": "#d4e7ed",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        },
+        {
+          "id": "pin2",
+          "type": "rectangle",
+          "x": 25,
+          "y": 15,
+          "width": 9,
+          "height": 4,
+          "strokeColor": "#244763",
+          "backgroundColor": "#d4e7ed",
+          "fillStyle": "solid",
+          "strokeWidth": 1,
+          "roughness": 0,
+          "angle": 0,
+          "opacity": 100,
+          "groupIds": [
+            "module"
+          ],
+          "isDeleted": false,
+          "seed": 1,
+          "version": 1,
+          "versionNonce": 1
+        }
+      ]
+    }
+  ]
+}

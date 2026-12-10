@@ -1,0 +1,23 @@
+body{margin:0;font:15px system-ui;color:#182532}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,24%)}
+main>section{height:510px;min-width:0}
+aside,output{padding:12px}
+aside{overflow-wrap:anywhere}
+aside fieldset{border:0;padding:0;margin:0;min-width:0}
+aside label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0}
+aside textarea,aside select{max-width:65%}
+aside button{margin:4px;padding:7px}
+output{grid-column:1/-1}
+@media(max-width:720px){main{grid-template-columns:1fr}main>section{height:360px}}
+.symbols{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:4px}
+.symbols button{display:grid;justify-items:center;gap:4px;overflow-wrap:anywhere}
+.symbols img{width:54px;height:34px;object-fit:contain}
+aside input[type=file],aside input:not([type]){max-width:62%;min-width:0}
+main.inline{grid-template-columns:minmax(0,1fr)}
+main.inline>section{height:240px}
+.open-editor{justify-self:start;margin:12px;padding:7px 14px;border:1px solid #a5aeb6;border-radius:16px;background:transparent;color:inherit;cursor:pointer}
+output:empty{display:none}
+main.expanded{height:100dvh;grid-template-rows:minmax(0,1fr) auto}
+main.expanded>section{height:auto}
+main.expanded>aside{overflow:auto}
+@media(max-width:720px){main.expanded{grid-template-rows:minmax(0,1fr) auto auto}main.expanded>aside{max-height:32dvh}}

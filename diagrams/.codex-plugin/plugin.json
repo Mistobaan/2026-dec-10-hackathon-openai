@@ -1,0 +1,6 @@
+{
+    "name": "diagrams",
+    "version": "0.1.0",
+    "description": "Sketch and revise private technical diagrams.",
+    "mcpServers": "./.mcp.json"
+}

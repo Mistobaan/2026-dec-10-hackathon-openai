@@ -1,0 +1,56 @@
+.diagrams-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  > .excalidraw-container {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.diagrams-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 9px;
+  border-bottom: 1px solid #d9e1e9;
+  background: #f7f9fc;
+  color: #182532;
+  font: 13px system-ui, sans-serif;
+}
+
+.diagrams-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+
+  span {
+    min-width: 3em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    min-height: 30px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: #e9eef5;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: #b7c9e0;
+      background: #dce8f7;
+      color: #173e67;
+    }
+  }
+}
