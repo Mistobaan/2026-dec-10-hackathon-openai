@@ -19,9 +19,13 @@ test("saved snapshots survive restart and reject stale or unauthorized edits",()
   assert.throws(()=>edit(node,"#eeffff"),/Revision changed/);
   assert.throws(()=>store.open("bob",graph.id));
   store.db.close();store=new Store(path);
-  graph.nodes[1].fill="#ffaa00";
-  graph.scene.find(e=>e.id===node).backgroundColor="#ffaa00";
-  assert.deepEqual(store.open("alice",graph.id),{base:saved.base,graph});
+  const reopened = store.open("alice", graph.id);
+  assert.deepEqual(reopened, { base: saved.base, graph: saved.graph });
+  assert.equal(reopened.graph.nodes[1].fill, "#ffaa00");
+  const snapshot = JSON.parse(store.db.prepare("SELECT snapshot FROM revisions WHERE id=?").get(saved.base).snapshot);
+  assert.equal(snapshot.schemaVersion, 3);
+  assert.equal(Object.hasOwn(snapshot, "nodes"), false);
+  assert.equal(Object.hasOwn(snapshot, "edges"), false);
   assert.equal(store.db.prepare("SELECT count(*) AS n FROM revisions").get().n,2);
   store.db.close();
 });
@@ -93,5 +97,94 @@ test("two asset kinds remain editable, separately addressable and durable",()=>{
   assert.deepEqual(reopened.graph.edges,saved.graph.edges);
   assert.deepEqual(reopened.graph.scene.filter(e=>e.id!==second.id),saved.graph.scene.filter(e=>e.id!==second.id));
   assert.deepEqual(readScene(reopened.graph,reopened.graph.scene).nodes,reopened.graph.nodes);
+  store.db.close();
+});
+
+import {callDiagramTool} from "../src/tool-definitions.js";
+
+test("Markdown note tool recovers a legacy diagram and persists exact-node revisions", async ()=>{
+  const store=new Store(":memory:");
+  const graph=draw("Gateway","Gateway","requests");
+  store.db.prepare("INSERT INTO diagrams VALUES(?,?,NULL)").run(graph.id,"alice");
+  store.db.prepare("INSERT INTO previews VALUES(?,?,?,?,?,NULL)")
+    .run(crypto.randomUUID(),graph.id,null,JSON.stringify(graph),"[]");
+  const opened=store.open("alice",graph.id);
+  const nodeId=graph.nodes[1].id;
+  const save=({base=opened.base,nodeId:elementId=nodeId,markdown="## API",operation}={},owner="alice") =>
+    callDiagramTool(store,"update_diagram",{
+      diagramId:graph.id,baseRevisionId:base,operations:[{op:"update_note",elementId,markdown,operation}]
+    },owner);
+  await assert.rejects(save({nodeId:"Gateway"}),/Element unavailable/);
+  await assert.rejects(save({},"bob"),/unavailable/);
+  const first=(await save()).structuredContent;
+  await assert.rejects(save(),/Revision changed/);
+  const second=(await save({base:first.base,markdown:"- Routing"})).structuredContent;
+  const reopened=store.open("alice",graph.id);
+  assert.deepEqual(reopened,{base:second.base,graph:second.graph});
+  assert.equal(reopened.graph.nodes[0].note,"");
+  assert.equal(reopened.graph.nodes[1].note,"## API\n\n- Routing");
+  assert.equal(reopened.graph.scene.find(e=>e.id===nodeId).customData.diagramsSemantic.annotations[0].markdown,"## API\n\n- Routing");
+  const replaced=(await save({base:second.base,operation:"replace"})).structuredContent;
+  assert.equal(replaced.graph.nodes[1].note,"## API");
+  const cleared=(await save({base:replaced.base,operation:"replace",markdown:""})).structuredContent;
+  assert.equal(cleared.graph.nodes[1].note,"");
+  assert.equal((await save({base:cleared.base,operation:"replace",markdown:""})).structuredContent.base,cleared.base);
+  store.db.close();
+});
+
+test("update_diagram applies topology operations and rejects invalid batches", async () => {
+  const store = new Store(":memory:");
+  const { base, graph } = store.create("alice", draw("Gateway", "Worker", "Calls"));
+  const update = (baseRevision, operations) => callDiagramTool(store, "update_diagram", {
+    diagramId: graph.id, baseRevision, operations
+  }, "alice");
+  const added = (await update(base, [
+    { op: "add_node", node: { id: "queue", name: "Queue", kind: "queue" } },
+    { op: "add_edge", edge: { id: "publish", sourceId: graph.nodes[0].id, targetId: "queue" } },
+    { op: "add_group", group: { id: "boundary", name: "Region", memberIds: ["queue"] } },
+    { op: "update_node", id: "queue", patch: { name: "Job Queue" } },
+    { op: "update_edge", id: "publish", patch: { kind: "publishes-to" } }
+  ])).structuredContent;
+  assert.equal(added.graph.nodes.find(node => node.id === "queue").label, "Job Queue");
+  assert.equal(added.graph.edges.find(edge => edge.id === "publish").to, "queue");
+  await assert.rejects(update(added.base, [
+    { op: "remove_group", id: "boundary" },
+    { op: "remove_node", id: "missing" }
+  ]), /Element unavailable/);
+  assert.equal(store.open("alice", graph.id).base, added.base);
+  const removed = (await update(added.base, [
+    { op: "remove_group", id: "boundary" },
+    { op: "remove_edge", id: "publish" },
+    { op: "remove_node", id: "queue" }
+  ])).structuredContent;
+  assert.deepEqual(removed.graph.scene.map(element => element.id), added.graph.scene
+    .filter(element => !["boundary", "publish", "queue"].includes(element.id) && element.containerId !== "queue")
+    .map(element => element.id));
+  store.db.close();
+});
+
+test("create_diagram saves a multi-component graph in one revision", async () => {
+  const store = new Store(":memory:");
+  const call = (name, args) => callDiagramTool(store, name, args, "alice");
+  const nodes = ["gateway", "queue", "compute-worker", "database"].map(kind => ({ id: kind, name: kind, kind }));
+  const edges = [
+    {sourceId:"gateway",targetId:"queue"},
+    {sourceId:"queue",targetId:"compute-worker"},
+    {sourceId:"compute-worker",targetId:"gateway"}
+  ];
+  await assert.rejects(call("create_diagram", {nodes, edges:[{sourceId:"gateway",targetId:"missing"}]}), /Unknown edge endpoint/);
+  await assert.rejects(call("create_diagram", {nodes:[nodes[0], nodes[0]]}), /Duplicate node ID/);
+  assert.equal(store.db.prepare("SELECT count(*) AS n FROM diagrams").get().n,0);
+  const {graph,base,nodeIds} = (await call("create_diagram", {nodes, edges})).structuredContent;
+  assert.equal(graph.nodes.length,4);
+  assert.equal(graph.edges.length,3);
+  assert.equal(graph.edges[0].from,nodeIds.gateway);
+  assert.equal(store.open("alice",graph.id).base,base);
+  assert.equal(store.db.prepare("SELECT count(*) AS n FROM revisions").get().n,1);
+  await call("update_diagram",{diagramId:graph.id,baseRevision:base,
+    operations:[{op:"set_fill",elementId:nodeIds.gateway,color:"#ffaa00"}]});
+  const single = (await call("create_diagram", {nodes:[nodes[0]]})).structuredContent;
+  assert.equal(single.graph.nodes.length,1);
+  assert.equal(single.graph.edges.length,0);
   store.db.close();
 });

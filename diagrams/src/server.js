@@ -16,7 +16,7 @@ for (const definition of toolDefinitions) {
   registerAppTool(server, definition.name, {
     description: definition.description,
     inputSchema: definition.inputShape,
-    _meta: { ui: { resourceUri: uri, visibility: definition.visibility } }
+    _meta: { ui: { ...(definition.visibility.includes("model") ? { resourceUri: uri } : {}), visibility: definition.visibility } }
   }, args => callDiagramTool(store, definition.name, args, owner));
 }
 registerAppResource(server,"Diagram editor",uri,{},async()=>{

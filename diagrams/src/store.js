@@ -1,6 +1,8 @@
+import { migrateLegacyNote } from "./semantics.js";
+import { encodeDocument, decodeDocument } from "./document.js";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { readScene, graphDiff, initialScene, sceneSignature } from "./graph.js";
+import { readScene, graphDiff, initialScene, sceneSignature, updateNodeNote } from "./graph.js";
 export class Store {
   constructor(path) {
     this.db=new DatabaseSync(path);
@@ -20,12 +22,13 @@ export class Store {
     return row;
   }
   commit(owner, graph, base) {
+    const snapshot = encodeDocument(graph);
     const revision = randomUUID();
     const change = this.db.prepare("UPDATE diagrams SET head=? WHERE id=? AND owner=? AND head IS ?")
       .run(revision, graph.id, owner, base);
     if (!change.changes) throw Error("Another revision was saved. Reopen before editing.");
-    this.db.prepare("INSERT INTO revisions VALUES(?,?,?)").run(revision, graph.id, JSON.stringify(graph));
-    return { base: revision, graph };
+    this.db.prepare("INSERT INTO revisions VALUES(?,?,?)").run(revision, graph.id, snapshot);
+    return { base: revision, graph: decodeDocument(snapshot) };
   }
   create(owner, graph) {
     return this.transaction(() => {
@@ -45,7 +48,7 @@ export class Store {
   readHead(owner,id) {
     const {head}=this.access(owner,id);
     if(!head) throw Error("Diagram has no saved revision");
-    return {base:head,graph:JSON.parse(this.db.prepare("SELECT snapshot FROM revisions WHERE id=?").get(head).snapshot)};
+    return {base:head,graph:decodeDocument(this.db.prepare("SELECT snapshot FROM revisions WHERE id=?").get(head).snapshot)};
   }
   manual(owner,id,base,scene,assets={},files={}) {
     return this.transaction(()=>{
@@ -69,11 +72,20 @@ export class Store {
       }
       if(Object.keys(binaryFiles).length || current.graph.files) graph.files=binaryFiles;
       const diff=graphDiff(current.graph,graph);
-      if(!diff.length && sceneSignature(graph.scene)!==sceneSignature(initialScene(current.graph)))
+      if(!diff.length && sceneSignature(graph.scene.map(migrateLegacyNote))!==sceneSignature(initialScene(current.graph).map(migrateLegacyNote)))
         diff.push("Update canvas artwork or formatting");
       return diff.length ? {...this.commit(owner,graph,base),diff} : {...current,diff};
     });
   }
+  note(owner, id, base, nodeId, markdown, operation) {
+    return this.transaction(() => {
+      const current = this.readHead(owner, id);
+      if (current.base !== base) throw Error("Revision changed. Reopen before editing.");
+      if (!updateNodeNote(current.graph, nodeId, markdown, operation)) return current;
+      return this.commit(owner, current.graph, base);
+    });
+  }
+
   recolor(owner,id,base,nodeId,color) {
     return this.transaction(()=>{
       const current=this.readHead(owner,id);

@@ -62,7 +62,7 @@ export const SHAPES = [
   {
     icon: RectangleIcon,
     value: "rectangle",
-    key: KEYS.R,
+    key: [KEYS.S, KEYS.R],
     numericKey: KEYS["2"],
     fillable: true,
   },
@@ -83,7 +83,7 @@ export const SHAPES = [
   {
     icon: ArrowIcon,
     value: "arrow",
-    key: KEYS.A,
+    key: [KEYS.C, KEYS.A],
     numericKey: KEYS["5"],
     fillable: true,
   },

@@ -1,6 +1,6 @@
 # Developing Diagrams
 
-Diagrams runs an MCP server on your computer. ChatGPT requests a bundled Excalidraw editor from that server and displays it inside the conversation. SQLite on the server stores approved diagram revisions, including artwork. Keep the same database when restarting or updating the server.
+Diagrams runs an MCP server on your computer. ChatGPT requests a bundled Excalidraw editor from that server and displays it inside the conversation. SQLite on the server stores saved diagram revisions, including artwork. Keep the same database when restarting or updating the server.
 
 ## Build
 
@@ -23,7 +23,7 @@ From `diagrams/`, run:
 npm test
 ```
 
-Expect three passing tests. They exercise revision approval, access checks, retries, cancellation, exact-node recoloring, connector bindings and artwork recovery. The tests use isolated databases. They do not launch ChatGPT or test its UI.
+The suite covers revision persistence, access checks, stale writes, Markdown notes, connector bindings and artwork recovery. The tests use isolated databases. They do not launch ChatGPT or test its UI.
 
 For an interactive protocol check, run the MCP Inspector from the same directory:
 
@@ -31,13 +31,13 @@ For an interactive protocol check, run the MCP Inspector from the same directory
 npx @modelcontextprotocol/inspector node src/server.js
 ```
 
-Open the local Inspector URL printed in Terminal and connect over stdio. List the tools and call `draw_diagram` with the following arguments:
+Open the local Inspector URL printed in Terminal and connect over stdio. List the tools and call `create_diagram` with the following arguments:
 
 ```json
-{"source":"Gateway","target":"GPU Worker","label":"inference requests"}
+{"nodes":[{"id":"gateway","name":"Gateway","kind":"gateway"},{"id":"queue","name":"Queue","kind":"queue"},{"id":"worker","name":"GPU Worker","kind":"compute-worker"},{"id":"db","name":"Database","kind":"database"}],"edges":[{"sourceId":"gateway","targetId":"queue"},{"sourceId":"queue","targetId":"worker"},{"sourceId":"worker","targetId":"db"}]}
 ```
 
-The result contains a diagram ID, a preview ID and the proposed changes. Call `save_revision` with the preview ID, then `open_diagram` with the diagram ID. Check that the reopened base revision matches the saved revision. In the Resources tab, read `ui://diagrams/editor.html` to confirm the server can serve the build.
+The result contains the diagram ID, node IDs and the saved base revision. Call `open_diagram` with the diagram ID and verify the base matches. To check Markdown notes, call `update_diagram` with the diagram ID, `baseRevisionId`, and an operation with `op: "update_note"`, the exact node ID as `elementId`, and a `markdown` string. Reopen the diagram and verify the saved note. Older diagrams with an initial preview can be recovered by opening their diagram ID. In the Resources tab, read `ui://diagrams/editor.html` to confirm the server can serve the build.
 
 By default, the server creates `diagrams/diagrams.sqlite`. To keep test or deployment data elsewhere, export `DIAGRAM_DB` with an absolute database path before launching the Inspector or tunnel. Its parent directory must exist and be writable. Keep the database private and back it up with SQLite's backup command or while the server is stopped.
 
@@ -48,7 +48,7 @@ Use a tunnel restricted to your own test account. The server identifies callers 
 1. Build the editor and pass the local tests above.
 2. In [Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), select the tunnel associated with your test workspace. Obtain a runtime key with **Tunnels Read + Use** and download the official tunnel client for your machine.
 3. On the original development Mac, return to the repository root and run `./scripts/run-diagrams-tunnel.zsh`. Enter your runtime key at the hidden prompt. This launcher contains the original tunnel ID, checkout path, Homebrew Node path and a temporary tunnel-client path. If those paths differ or the temporary download has expired, use the portable commands below.
-4. Leave the tunnel running. In [ChatGPT Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**, enter **Diagrams**, choose **Tunnel**, select the same tunnel and choose **Create as a plugin**. Keep the installation private. Confirm that tool discovery lists `draw_diagram` and `open_diagram`.
+4. Leave the tunnel running. In [ChatGPT Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**, enter **Diagrams**, choose **Tunnel**, select the same tunnel and choose **Create as a plugin**. Keep the installation private. Confirm that tool discovery lists `create_diagram` and `open_diagram`.
 
 ### Start the tunnel from another checkout
 
@@ -69,11 +69,9 @@ Use Ctrl+C to stop the tunnel. Run `unset CONTROL_PLANE_API_KEY` after stopping 
 
 ## Verify the private installation
 
-1. In a new chat, select Diagrams and ask “Draw a Gateway that sends inference requests to a GPU Worker.” Check the labels and arrow direction, approve the initial revision, and record the diagram ID.
-2. Ask “Edit diagram.” Move the Worker, double-click its label to rename it, and add the note “Load model weights before accepting requests.” Check that the connector follows. Select the connector and try changing its start or end side in the inspector.
-3. Select the Worker and import `assets/worker.excalidrawlib`. Choose a thumbnail. Click **Done**, check the diff, then **Save revision**. Select the artwork, click **Reference in chat**, and ask “Make this box amber.” Approve the fill change.
-4. In another conversation under the same account, select the plugin and ask it to open the diagram by ID. Check the fill, artwork, note, position and connector side. Repeat the artwork test with `assets/processor.svg`.
-5. Ask “Let me edit this diagram manually.” Make an edit and cancel it. Reopen to verify the previous revision. Click **Done** on an unchanged diagram and check that no revision is created.
+1. In a new chat, draw a Gateway connected to a GPU Worker. Confirm the result has a saved revision and that tool discovery includes `update_diagram`.
+2. Open the editor, select the Worker and click **Reference in chat**. Ask ChatGPT to add a note with a Markdown heading and a bullet list. Reopen the diagram and select the Worker to check the rendered note.
+3. Click **Edit note**, change the Markdown, then close the panel. Reopen and verify the updated note renders in **Preview**. Repeat with an artwork or connector edit to check that canvas changes also persist.
 
 After a code change, repeat the build and tests, restart the tunnel with the same database, and refresh the custom server in ChatGPT Plugins if the tools or editor resource changed. Start a fresh conversation for the next verification run.
 

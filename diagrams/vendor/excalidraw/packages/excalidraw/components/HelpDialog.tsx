@@ -144,7 +144,7 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             />
             <Shortcut
               label={t("toolBar.rectangle")}
-              shortcuts={[KEYS.R, KEYS["2"]]}
+              shortcuts={[KEYS.S, KEYS.R, KEYS["2"]]}
             />
             <Shortcut
               label={t("toolBar.diamond")}
@@ -156,7 +156,7 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             />
             <Shortcut
               label={t("toolBar.arrow")}
-              shortcuts={[KEYS.A, KEYS["5"]]}
+              shortcuts={[KEYS.C, KEYS.A, KEYS["5"]]}
             />
             <Shortcut
               label={t("toolBar.line")}

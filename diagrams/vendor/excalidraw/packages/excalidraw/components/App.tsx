@@ -4297,7 +4297,7 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (
-        (event.key === KEYS.G || event.key === KEYS.S) &&
+        event.key === KEYS.G &&
         !event.altKey &&
         !event[KEYS.CTRL_OR_CMD]
       ) {
@@ -4310,15 +4310,10 @@ class App extends React.Component<AppProps, AppState> {
         }
 
         if (
-          event.key === KEYS.G &&
-          (hasBackground(this.state.activeTool.type) ||
-            selectedElements.some((element) => hasBackground(element.type)))
+          hasBackground(this.state.activeTool.type) ||
+          selectedElements.some((element) => hasBackground(element.type))
         ) {
           this.setState({ openPopup: "elementBackground" });
-          event.stopPropagation();
-        }
-        if (event.key === KEYS.S) {
-          this.setState({ openPopup: "elementStroke" });
           event.stopPropagation();
         }
       }

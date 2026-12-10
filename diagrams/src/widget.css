@@ -21,3 +21,10 @@ main.expanded{height:100dvh;grid-template-rows:minmax(0,1fr) auto}
 main.expanded>section{height:auto}
 main.expanded>aside{overflow:auto}
 @media(max-width:720px){main.expanded{grid-template-rows:minmax(0,1fr) auto auto}main.expanded>aside{max-height:32dvh}}
+.box-note label{display:grid;justify-content:stretch}
+.box-note textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:6em}
+.box-note button[aria-pressed=true]{font-weight:700}
+.note-preview{overflow-x:auto}
+.note-preview pre{overflow:auto}
+.note-preview table{border-collapse:collapse}
+.note-preview :is(th,td){border:1px solid currentColor;padding:4px}

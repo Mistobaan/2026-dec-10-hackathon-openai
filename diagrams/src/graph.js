@@ -1,19 +1,56 @@
+import { blueprint, blueprintAsset, blueprintComponent } from "./blueprint.js";
+import { legacyNote } from "./semantics.js";
+
 const randomUUID = () => crypto.randomUUID();
 
-export function draw(source, target, label) {
+export function draw(source, target, label, { sourceKind, targetKind, sourceProduct, targetProduct, relationshipKind } = {}) {
   if (![source,target,label].every(value => typeof value === "string" && value.trim())) throw Error("Two box labels and a connector label are required");
-  const nodes = [source,target].map((name,i) => ({
-    id:randomUUID(), label:name, x:60+i*360, y:100, width:190, height:88,
-    fill:"#ffffff", border:"#243447", labelColor:"#182532", note:"", assetId:null
-  }));
-  const edge = {id:randomUUID(), label, from:nodes[0].id, to:nodes[1].id, fromSide:"right", toSide:"left"};
+  return createGraph([{id:"source",name:source,kind:sourceKind,product:sourceProduct},{id:"target",name:target,kind:targetKind,product:targetProduct}],
+    [{sourceId:"source",targetId:"target",label,kind:relationshipKind}]).graph;
+}
+
+export function createGraph(components, relationships) {
+  const ids = new Map();
+  const nodes = components.map(({id,name},i) => {
+    if(ids.has(id)) throw Error("Duplicate node ID");
+    const elementId = randomUUID();
+    ids.set(id,elementId);
+    return {
+      id:elementId,label:name,x:60+i%4*360,y:100+Math.floor(i/4)*220,width:190,height:88,
+      fill:"#ffffff",border:blueprint.stroke,labelColor:blueprint.text,note:"",assetId:null
+    };
+  });
+  const edges = relationships.map(({sourceId,targetId,label,kind}) => {
+    if(!ids.has(sourceId)||!ids.has(targetId)) throw Error("Unknown edge endpoint");
+    return {id:randomUUID(),label:label??"",from:ids.get(sourceId),to:ids.get(targetId),
+      fromSide:"right",toSide:"left",kind};
+  });
   const elements = nodes.flatMap(node => [
-    {type:"rectangle",id:node.id,x:node.x,y:node.y,width:node.width,height:node.height,backgroundColor:node.fill,strokeColor:node.border,fillStyle:"solid",roughness:0,roundness:null,customData:{nodeId:node.id}},
+    {type:"rectangle",id:node.id,x:node.x,y:node.y,width:node.width,height:node.height,backgroundColor:node.fill,strokeColor:node.border,fillStyle:"solid",roughness:0,roundness:{type:3},customData:{nodeId:node.id}},
     {type:"text",id:randomUUID(),x:node.x+15,y:node.y+28,text:node.label,fontSize:20,fontFamily:2,strokeColor:node.labelColor,customData:{nodeId:node.id}}
   ]);
-  elements.push({type:"arrow",id:edge.id,x:250,y:144,width:170,height:0,points:[[0,0],[170,0]],endArrowhead:"arrow",roughness:0},
-    {type:"text",id:randomUUID(),x:257,y:113,text:label,fontSize:16,fontFamily:2});
-  return {id:randomUUID(),nodes,edges:[edge],scene:elements,assets:{}};
+  for (const edge of edges) {
+    elements.push({type:"arrow",id:edge.id,x:0,y:0,width:0,height:0,points:[[0,0],[0,0]],endArrowhead:"arrow",roughness:0,strokeColor:blueprint.stroke,
+      customData:{diagramsSemantic:{schemaVersion:1,role:"relationship",kind:edge.kind?.trim().toLowerCase()||"connects-to",name:edge.label}}});
+    if(edge.label) elements.push({type:"text",id:randomUUID(),x:0,y:0,text:edge.label,fontSize:16,fontFamily:2,strokeColor:blueprint.text});
+  }
+  const graph = {id:randomUUID(),nodes,edges,scene:elements,assets:{},files:{}};
+  nodes.forEach((node,index) => {
+    const {kind,product}=components[index];
+    const {metadata,icon}=blueprintComponent(node.label,kind,product);
+    elements.find(element => element.id === node.id).customData.diagramsSemantic = metadata;
+    if (!icon) return;
+    const asset = blueprintAsset(icon);
+    graph.assets[asset.id] = asset;
+    graph.files[asset.id] = asset.file;
+    node.assetId = asset.id;
+  });
+  graph.scene = initialScene(graph);
+  for (const node of nodes) {
+    if (node.assetId) graph.scene = placeArtwork(graph.scene, node.id, graph.assets[node.assetId]);
+  }
+  graph.sceneVersion = 2;
+  return {graph,nodeIds:Object.fromEntries(ids)};
 }
 
 // Older snapshots contain unbound labels and a straight arrow skeleton.
@@ -77,7 +114,7 @@ export function readScene(graph,elements) {
     const old=previous.get(box.id), text=labels.get(box.id);
     return {...old,id:box.id,label:text?.originalText??text?.text??"",x:box.x,y:box.y,width:box.width,height:box.height,
       fill:box.backgroundColor,border:box.strokeColor,labelColor:text?.strokeColor??old?.labelColor??"#182532",
-      note:box.customData?.note??old?.note??"",assetId:scene.find(e=>e.customData?.nodeId===box.id && e.customData?.assetId)?.customData.assetId??null};
+      note:legacyNote(box)??old?.note??"",assetId:scene.find(e=>e.customData?.nodeId===box.id && e.customData?.assetId)?.customData.assetId??null};
   });
   const boxes=new Map(nodes.map(n=>[n.id,n]));
   const edges=scene.filter(e=>e.type==="arrow" && !e.customData?.assetId).flatMap(arrow=>{
@@ -147,4 +184,18 @@ export function placeArtwork(elements,boxId,asset) {
     scene.push(e);
   }
   return scene;
+}
+
+export function updateNodeNote(graph, nodeId, markdown, operation) {
+  const node = graph.nodes.find(item => item.id === nodeId);
+  if (!node) throw Error("Select the exact node and reference it in chat.");
+  const previous = node.note ?? "";
+  const note = operation === "append" && previous && markdown
+    ? previous + "\n\n" + markdown
+    : operation === "append" ? previous || markdown : markdown;
+  if (note === previous) return false;
+  const element = graph.scene.find(element => element.id === nodeId);
+  node.note = note;
+  element.customData = { ...element.customData, note };
+  return true;
 }

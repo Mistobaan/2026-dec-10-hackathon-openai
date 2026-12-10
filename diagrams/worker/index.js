@@ -1,5 +1,4 @@
 import { SiteStore } from "../src/site-store.js";
-import { draw } from "../src/graph.js";
 import { callDiagramTool, toolDefinitions } from "../src/tool-definitions.js";
 
 const RESOURCE_URI = "ui://diagrams/editor.html";
@@ -32,7 +31,7 @@ function toolsList() {
       name: definition.name,
       description: definition.description,
       inputSchema: definition.inputSchema,
-      _meta: { ui: { resourceUri: RESOURCE_URI, visibility: definition.visibility } }
+      _meta: { ui: { ...(definition.visibility.includes("model") ? { resourceUri: RESOURCE_URI } : {}), visibility: definition.visibility } }
     }))
   };
 }

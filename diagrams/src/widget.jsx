@@ -1,3 +1,6 @@
+import { legacyNote, componentKinds, boundaryKinds } from "./semantics.js";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {App} from "@modelcontextprotocol/ext-apps";
@@ -55,12 +58,27 @@ async function importArtwork(file){
   }));
   return choices;
 }
+function BoxNote({value,onChange}){
+  const [preview,setPreview]=useState(Boolean(value));
+  return <div className="box-note">
+    <div role="group" aria-label="Box note mode">
+      <button type="button" aria-pressed={!preview} onClick={()=>setPreview(false)}>Edit note</button>
+      <button type="button" aria-pressed={preview} onClick={()=>setPreview(true)}>Preview</button>
+    </div>
+    {preview
+      ? <div className="note-preview" aria-label="Note preview">
+          {value ? <Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]}>{value}</Markdown> : <p>No note yet.</p>}
+        </div>
+      : <label>Markdown note<textarea value={value} onChange={event=>onChange(event.target.value)}/></label>}
+  </div>;
+}
 function Canvas({data,expanded,flushRef,status}){
   const {graph}=data;
   const api=useRef(null),baseline=useRef(null);
-  const revision=useRef(data.base),timer=useRef(null),inFlight=useRef(null);
+  const fitted=useRef(false);
+  const revision=useRef(data.base),inFlight=useRef(null),saveRef=useRef(null);
   const initial=useMemo(()=>{
-    const elements=restoreElements(initialScene(graph),null,{repairBindings:true,refreshDimensions:graph.sceneVersion!==2});
+    const elements=restoreElements(initialScene(graph),null,{repairBindings:true,refreshDimensions:graph.sceneVersion!==2 || graph.scene.some(element=>element.type==="text" && !(element.width>0 && element.height>0))});
     if(graph.sceneVersion!==2){
       for(const text of elements.filter(e=>e.type==="text" && e.containerId)){
         const box=elements.find(e=>e.id===text.containerId && e.type==="rectangle");
@@ -68,22 +86,23 @@ function Canvas({data,expanded,flushRef,status}){
       }
     }
     return {elements,files:graph.files||{},
-    scrollToContent:true,appState:{currentItemRoughness:0,currentItemStrokeStyle:"solid",currentItemArrowType:"sharp",currentItemRoundness:"sharp",currentItemFontFamily:2}}},[graph]);
+    appState:{currentItemRoughness:0,currentItemStrokeStyle:"solid",currentItemArrowType:"sharp",currentItemRoundness:"round",currentItemFontFamily:2}}},[graph]);
   const [elements,setElements]=useState(initial.elements),[selected,select]=useState(null);
   const [assets,setAssets]=useState(graph.assets||{});
   const [query,setQuery]=useState("");
   const [busy,setBusy]=useState(false);
   const item=elements.find(e=>e.id===selected);
+  const semantic=item?.customData?.diagramsSemantic;
   const label=elements.find(e=>e.type==="text" && e.containerId===selected);
   const boxes=elements.filter(e=>e.type==="rectangle" && !e.customData?.assetId);
   function change(elements,state){
-    const live=elements.filter(e=>!e.isDeleted);
-    const signature=sceneSignature(live);
-    baseline.current??=signature;
-    if(expanded && (signature!==baseline.current || inFlight.current)){
-      clearTimeout(timer.current);
-      timer.current=setTimeout(()=>save().catch(reportSaveError),650);
+    if (!fitted.current && api.current && elements.some(element => !element.isDeleted) &&
+        state.width > 0 && state.height > 0) {
+      fitted.current = true;
+      api.current.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.9 });
     }
+    const live=elements.filter(e=>!e.isDeleted);
+    baseline.current??=sceneSignature(live);
     setElements(previous=>previous.length===live.length && previous.every((e,i)=>e===live[i])?previous:live);
     const ids=new Set(live.filter(e=>state.selectedElementIds[e.id]).map(referenceId));
     select(ids.size===1?[...ids][0]:null);
@@ -115,14 +134,13 @@ function Canvas({data,expanded,flushRef,status}){
     status("Autosave failed. "+error.message);
   }
   async function save(){
-    clearTimeout(timer.current);
     while(inFlight.current) await inFlight.current;
     if(!api.current || baseline.current===null || !revision.current) return;
     const scene=api.current.getSceneElements();
     const signature=sceneSignature(scene);
     if(signature===baseline.current) return;
     status("Saving…");
-    const request=call("save_manual_edit",{diagramId:graph.id,base:revision.current,scene,assets,files:api.current.getFiles()})
+    const request=call("save_diagram",{diagramId:graph.id,base:revision.current,scene,assets,files:api.current.getFiles()})
       .then(result=>{
         revision.current=result.base;
         baseline.current=signature;
@@ -138,11 +156,29 @@ function Canvas({data,expanded,flushRef,status}){
       sceneSignature(api.current.getSceneElements())!==baseline.current);
   }
   useEffect(()=>{
+    saveRef.current=()=>save().catch(reportSaveError);
     flushRef.current=async()=>{
       try{await flush()}catch(error){reportSaveError(error);throw error}
     };
   });
-  useEffect(()=>()=>{clearTimeout(timer.current);flushRef.current=null},[flushRef]);
+  useEffect(()=>()=>{flushRef.current=null},[flushRef]);
+  useEffect(()=>{
+    if(!expanded) return;
+    function autosave(){
+      saveRef.current?.();
+    }
+    function saveWhenHidden(){
+      if(document.visibilityState==="hidden") autosave();
+    }
+    const interval=setInterval(autosave,30_000);
+    window.addEventListener("blur",autosave);
+    document.addEventListener("visibilitychange",saveWhenHidden);
+    return ()=>{
+      clearInterval(interval);
+      window.removeEventListener("blur",autosave);
+      document.removeEventListener("visibilitychange",saveWhenHidden);
+    };
+  },[expanded]);
 
   async function reference(){
     await flush();
@@ -151,9 +187,20 @@ function Canvas({data,expanded,flushRef,status}){
   }
   return <><section><Excalidraw excalidrawAPI={value=>{api.current=value}} initialData={initial} onChange={change} viewModeEnabled={!expanded} validateEmbeddable={false} onLinkOpen={(_,event)=>event.preventDefault()} aiEnabled={false}/></section>
     {expanded && <aside><fieldset disabled={busy}>
+      {item && !item.customData?.assetId && (!semantic || semantic.schemaVersion === 1) && <label>Semantic type
+        <input key={item.id} list={item.type === "arrow" ? undefined : "semantic-kinds"} defaultValue={semantic?.kind || ""} onBlur={event=>{
+          const kind=event.target.value.trim();
+          if(!kind || kind===semantic?.kind) return;
+          const role=item.type==="arrow"?"relationship":item.type==="frame"?"boundary":"component";
+          update(item.id,{customData:{...item.customData,diagramsSemantic:{...semantic,schemaVersion:1,role,kind}}});
+        }}/>
+        {item.type !== "arrow" && <datalist id="semantic-kinds">
+          {(item.type === "frame" ? boundaryKinds : componentKinds).map(kind => <option key={kind} value={kind}/>)}
+        </datalist>}
+      </label>}
       <h2>{item?.type==="rectangle"?"Box":item?.type==="arrow"?"Connector":"Edit diagram"}</h2>
       {item?.type==="rectangle" && <>
-        <label>Note<textarea value={item.customData?.note||""} onChange={e=>update(item.id,{customData:{...item.customData,note:e.target.value}})}/></label>
+        <BoxNote key={item.id} value={legacyNote(item)||""} onChange={note=>update(item.id,{customData:{...item.customData,note}})}/>
         {[["Fill",item,"backgroundColor"],["Border",item,"strokeColor"],["Label color",label,"strokeColor"]].map(([name,target,key])=>target && <label key={name}>{name}<input type="color" value={/^#[0-9a-f]{6}$/i.test(target[key])?target[key]:"#ffffff"} onChange={e=>update(target.id,{[key]:e.target.value})}/></label>)}
         <label>Import artwork<input aria-label="Import artwork" type="file" accept=".svg,.excalidrawlib" onChange={e=>{
           const file=e.target.files[0];e.target.value="";
@@ -210,16 +257,21 @@ function Editor(){
       await flushRef.current?.();
       return {};
     };
-    function saveWhenHidden(){
-      if(document.visibilityState==="hidden") flushRef.current?.().catch(()=>{});
-    }
-    document.addEventListener("visibilitychange",saveWhenHidden);
     bridge.connect().then(()=>applyMode(bridge.getHostContext()?.displayMode)).catch(error=>status(error.message));
-    return ()=>document.removeEventListener("visibilitychange",saveWhenHidden);
   },[]);
   return <main className={expanded?"expanded":"inline"}>
     {data?.graph && <Canvas key={epoch} data={data} expanded={expanded} flushRef={flushRef} status={status}/>}
     {data && !expanded && <button className="open-editor" disabled={opening} onClick={openEditor}>Open editor</button>}
+    {data && !expanded && <details>
+      <summary>Prompts for enriching this diagram</summary>
+      <p>Ask ChatGPT to add architectural meaning to the components and connections already on the canvas. Include any facts you want recorded.</p>
+      <ul>
+        <li>Create a diagram with a gateway, queue, GPU worker, and database. Connect them in that order.</li>
+        <li>Classify the Gateway as a gateway and the GPU Worker as a compute worker. Record that the Gateway validates requests and the Worker runs inference.</li>
+        <li>Mark the Gateway-to-Worker arrow as calls over synchronous gRPC.</li>
+        <li>Review this diagram and add semantic types where the labels make the roles clear. Ask me about unclear responsibilities or protocols.</li>
+      </ul>
+    </details>}
     <output role="status">{message}</output>
   </main>;
 }
