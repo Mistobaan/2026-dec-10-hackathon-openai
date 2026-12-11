@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "historyId": "0ed45997-f494-4664-bbc9-f03a48fc0cc0",
+  "currentRevision": "8e3cfab6-b09b-4980-9806-860c86db2082",
+  "pendingChanges": false,
+  "files": {
+    "DESIGN.md": {
+      "hash": "2f717f5e07141f720033c561694af466f74a9f909000e08335e46bbd699b2c62",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/2f/2f717f5e07141f720033c561694af466f74a9f909000e08335e46bbd699b2c62"
+    },
+    "assets/billing.png": {
+      "hash": "a5c6bf3cdf47cac5ecf722af28440562007c9eb4f7e8428a18f4cd11a613271e",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/a5/a5c6bf3cdf47cac5ecf722af28440562007c9eb4f7e8428a18f4cd11a613271e"
+    },
+    "assets/edit.wav": {
+      "hash": "25bddcf49f125395ca37b4fa5c20882e5d89333b59e4ab8fdd52b666ded59547",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/25/25bddcf49f125395ca37b4fa5c20882e5d89333b59e4ab8fdd52b666ded59547"
+    },
+    "assets/gsap.min.js": {
+      "hash": "c174bfce53a729418d57a8ad8625e7247c793a22fef8e2851e3cfa3de9cd8280",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/c1/c174bfce53a729418d57a8ad8625e7247c793a22fef8e2851e3cfa3de9cd8280"
+    },
+    "assets/signin.png": {
+      "hash": "3657e6db5f97f70b38276f1f4c0c2bf8a95e3eacc2eb70f31e9fa5933a655852",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/36/3657e6db5f97f70b38276f1f4c0c2bf8a95e3eacc2eb70f31e9fa5933a655852"
+    },
+    "assets/story.wav": {
+      "hash": "396c002063c0dc5eba0d3d182ced3bfcdcf8a18169d5ffc0a95f1d83dc321c05",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/39/396c002063c0dc5eba0d3d182ced3bfcdcf8a18169d5ffc0a95f1d83dc321c05"
+    },
+    "assets/timeout.png": {
+      "hash": "5522e2d01da9c298136060af96947d6d65a6d82f4405218a85ada743eadc0e1d",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/55/5522e2d01da9c298136060af96947d6d65a6d82f4405218a85ada743eadc0e1d"
+    },
+    "index.html": {
+      "hash": "c640942208ff7b5c8d1049963b075155876cd10249c44eda75422a10434d5d4d",
+      "content": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/c6/c640942208ff7b5c8d1049963b075155876cd10249c44eda75422a10434d5d4d"
+    }
+  },
+  "revisions": {
+    "8e3cfab6-b09b-4980-9806-860c86db2082": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796945700264,
+      "endedAt": 1796945700265,
+      "files": {
+        "index.html": {
+          "before": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/bf/bfe5992f7523203053d536a9b643e931b8f9b5944ce497195ccba3c1862b14cb",
+          "after": "/Users/fmilo/.cache/hyperframes/history/0ed45997-f494-4664-bbc9-f03a48fc0cc0/blobs/c6/c640942208ff7b5c8d1049963b075155876cd10249c44eda75422a10434d5d4d"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "07fc7b32-7350-4569-ba7f-40f11f4ae4ea",
+      "completedAt": 1796945705434,
+      "output": "/Users/fmilo/workspace/projects/2026-dec-10-hackathon-openai/diagrams-demo/diagrams-demo.mp4",
+      "status": "completed",
+      "revision": "8e3cfab6-b09b-4980-9806-860c86db2082"
+    },
+    "retainedRevisions": [
+      "8e3cfab6-b09b-4980-9806-860c86db2082"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

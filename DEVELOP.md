@@ -71,9 +71,71 @@ Use Ctrl+C to stop the tunnel. Run `unset CONTROL_PLANE_API_KEY` after stopping 
 
 1. In a new chat, draw a Gateway connected to a GPU Worker. Confirm the result has a saved revision and that tool discovery includes `update_diagram`.
 2. Open the editor, select the Worker and click **Reference in chat**. Ask ChatGPT to add a note with a Markdown heading and a bullet list. Reopen the diagram and select the Worker to check the rendered note.
-3. Click **Edit note**, change the Markdown, then close the panel. Reopen and verify the updated note renders in **Preview**. Repeat with an artwork or connector edit to check that canvas changes also persist.
+3. Click **Edit note**, change the Markdown, click **Save**, then close the panel. Reopen and verify the updated note renders in **Preview**. Repeat with an artwork or connector edit to check that canvas changes also persist.
 
 After a code change, repeat the build and tests, restart the tunnel with the same database, and refresh the custom server in ChatGPT Plugins if the tools or editor resource changed. Start a fresh conversation for the next verification run.
+
+## Publish the OAuth-enabled MCP on ChatGPT Sites
+
+1. In a ChatGPT Sites project you own, use the `diagrams` package as the source. Run `npm --prefix diagrams run build:site` from the repository root. The publish output is `diagrams/dist`, including `server/index.js` and `.openai/hosting.json`. Bind the Site database as `DB` and apply `diagrams/migrations/0001_initial.sql` to a new database.
+2. Configure an OAuth authorization server to allow tester sign-up and issue signed JWT access tokens with the `diagrams:access` scope. Use authorization code with PKCE (S256) and register the ChatGPT client using the connection's reported redirect URI and supported registration mode. Configure these hosted environment values.
+
+   | Variable | Value |
+   | --- | --- |
+   | `OAUTH_ISSUER` | Issuer URL as published by the authorization server |
+   | `OAUTH_JWKS_URL` | URL of the provider's public signing keys |
+   | `OAUTH_RESOURCE` | Stable HTTPS URL of the Site's `/mcp` endpoint |
+   | `OAUTH_AUDIENCE` | Expected JWT audience if the provider uses a different identifier |
+
+   The worker supports RS256 and ES256 access tokens and stores each diagram under the verified issuer and subject. Use a separate database for public testing if an existing database was populated under Site header-based identities.
+3. Save a Site version and publish it as the owner. Confirm the protected-resource metadata at `/.well-known/oauth-protected-resource/mcp` and install the generated plugin. Connect with OAuth, create a diagram, then try opening the same diagram from a second account. The second account should see an access error.
+4. For workspace testing, share both the plugin and Site with testers. For public distribution beyond the workspace, package Diagrams as a remote MCP plugin using the stable Site URL, complete domain verification, and submit it for directory review. [Sites plugin hosting](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites) · [Plugin submission](https://developers.openai.com/plugins/deploy/submission)
+
+## Generate the plugin upload ZIP
+
+Once the hosted MCP and OAuth provider have stable URLs, run this from the repository root. The script uses the system `zip` command.
+
+```sh
+npm --prefix diagrams run package:plugin -- \
+  --mcp-url https://diagrams.example.com/mcp \
+  --authorization-url https://login.example.com/authorize \
+  --token-url https://login.example.com/token \
+  --client-mode cimd
+```
+
+Replace the example URLs with the deployed endpoints. For DCR, use `--client-mode dcr --registration-url <url>`. For a registered client, use `--client-mode provided --client-id <id>`. Run with `--help` for publisher metadata and output options. Enter client secrets and reviewer credentials in the submission dashboard.
+
+Upload `diagrams/dist/diagrams-plugin.zip` in the plugin submission dashboard. The ZIP contains the plugin manifest, OAuth MCP connection settings, and listing icon. For public review, provide the developer name and the website, support, privacy, and terms URLs through the script or dashboard, then complete domain verification and review details. [Plugin submission guide](https://developers.openai.com/plugins/deploy/submission)
+
+## Sample ChatGPT prompt
+
+With the Diagrams app connected, paste this into ChatGPT to create an editable version of the IoT stream-processing architecture.
+
+> Use the Diagrams app to create, save, and open an editable architecture diagram titled **Real-Time Stream Processing for IoT**. Create the component boxes first and use the returned node IDs to build the groups and connectors in a revision-checked update.
+>
+> Arrange the main flow from left to right. Build these groups and put their members in the listed order. Use a vertical stack for each group below.
+>
+> - **Constrained Devices (BLE, non-TCP)** — Smart bulb, Speaker, Embedded controller
+> - **Standard Devices (HTTPS)** — Laptop, Gateway, Mobile and wearables
+> - **Ingest** — Pub/Sub, Cloud Monitoring, Cloud Logging
+> - **Pipelines** — Dataflow (stream processing)
+> - **Storage** — Cloud Storage, Datastore, Cloud Bigtable
+> - **Analytics** — Dataflow (analytics), BigQuery, Dataproc
+> - **Application & Presentation** — App Engine, Google Kubernetes Engine, Compute Engine
+>
+> Nest Ingest, Pipelines, Storage, Analytics, and Application & Presentation inside an outer **Google Cloud** group. Keep both device groups outside it. Use separate boxes for the two Dataflow roles. Apply supported Google Cloud product symbols where available and use supported category symbols for the other services and devices.
+>
+> Draw only these connectors. Use group boundaries as endpoints wherever a group name appears.
+>
+> - Constrained Devices → Gateway, labeled **BLE**
+> - Standard Devices → Ingest, labeled **HTTPS**
+> - Pub/Sub → Dataflow (stream processing), labeled **Events**
+> - Dataflow (stream processing) → Storage and → Analytics
+> - Cloud Logging → Analytics, labeled **Logs**
+> - Storage → Application & Presentation
+> - Analytics → Application & Presentation
+>
+> Let ELK route the connectors and place their labels inline. Open the finished diagram in chat.
 
 ## Rebuild the vendored editor
 

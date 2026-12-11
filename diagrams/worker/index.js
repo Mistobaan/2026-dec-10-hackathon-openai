@@ -1,3 +1,4 @@
+import { authenticate, oauthChallenge, oauthConfig, resourceMetadata, securitySchemes } from "../src/oauth.js";
 import { SiteStore } from "../src/site-store.js";
 import { callDiagramTool, toolDefinitions } from "../src/tool-definitions.js";
 
@@ -31,7 +32,8 @@ function toolsList() {
       name: definition.name,
       description: definition.description,
       inputSchema: definition.inputSchema,
-      _meta: { ui: { ...(definition.visibility.includes("model") ? { resourceUri: RESOURCE_URI } : {}), visibility: definition.visibility } }
+      securitySchemes,
+      _meta: { securitySchemes, ui: { ...(definition.visibility.includes("model") ? { resourceUri: RESOURCE_URI } : {}), visibility: definition.visibility } }
     }))
   };
 }
@@ -53,6 +55,17 @@ async function handleMcp(request, env) {
   if (method === "server/discover") {
     return mcpResult(id, { supportedVersions: ["2026-07-28"], capabilities: { tools: {} } });
   }
+  if (method === "initialize") {
+    return mcpResult(id, {
+      protocolVersion: ["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"].includes(params.protocolVersion)
+        ? params.protocolVersion : "2025-11-25",
+      capabilities: { tools: {}, resources: {} },
+      serverInfo: { name: "diagrams", version: "0.1.0" }
+    });
+  }
+  if (method === "resources/list") {
+    return mcpResult(id, { resources: [{ uri: RESOURCE_URI, name: "Diagram editor", mimeType: "text/html;profile=mcp-app" }] });
+  }
   if (method === "tools/list") return mcpResult(id, toolsList());
   if (method === "resources/read") {
     if (params.uri !== RESOURCE_URI) {
@@ -63,14 +76,16 @@ async function handleMcp(request, env) {
     });
   }
   if (method === "tools/call") {
-    const owner = request.headers.get("oai-authenticated-user-id");
-    if (!owner) {
-      return mcpResult(id, {
-        content: [{ type: "text", text: "Missing authenticated Site user identity." }],
-        isError: true
-      });
-    }
     try {
+      const config = oauthConfig(env);
+      const owner = await authenticate(request, config);
+      if (!owner) {
+        return mcpResult(id, {
+          content: [{ type: "text", text: "Sign in to access your diagrams." }],
+          _meta: { "mcp/www_authenticate": [oauthChallenge(config)] },
+          isError: true
+        });
+      }
       const store = new SiteStore(env.DB);
       const result = await callDiagramTool(store, params.name, params.arguments, owner);
       return mcpResult(id, result);
@@ -86,6 +101,13 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(await editorHtml(), { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    if (request.method === "GET" && ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"].includes(url.pathname)) {
+      try {
+        return jsonResponse(resourceMetadata(oauthConfig(env)));
+      } catch {
+        return jsonResponse({ error: "OAuth is unavailable." }, 503);
+      }
     }
     if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env);
     return new Response("Not found", { status: 404 });

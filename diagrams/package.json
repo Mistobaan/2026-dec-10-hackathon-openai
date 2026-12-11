@@ -7,12 +7,15 @@
         "build": "vite build",
         "build:site": "npm run build && vite build --config vite.worker.config.js && node scripts/build-site.mjs",
         "test": "node --test test/*.test.js",
-        "start": "node src/server.js"
+        "start": "node src/server.js",
+        "package:plugin": "node scripts/package-plugin.mjs"
     },
     "dependencies": {
         "@excalidraw/excalidraw": "file:vendor/excalidraw-0.18.1-diagrams.tgz",
         "@modelcontextprotocol/ext-apps": "^1.0.0",
         "@modelcontextprotocol/sdk": "^1.25.0",
+        "elkjs": "^0.12.2",
+        "jose": "^6.3.1",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
         "react-markdown": "^10.1.0",

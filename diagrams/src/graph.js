@@ -85,7 +85,7 @@ export function attach(scene,arrow,end,boxId,side) {
   if (!box || !fixedPoint) throw Error("Choose a box and a side.");
   arrow[end+"Binding"]={elementId:box.id,focus:0,gap:1,fixedPoint};
   arrow.elbowed=true;
-  for (const element of scene.filter(e=>e.type==="rectangle")) {
+  for (const element of scene.filter(e=>["rectangle","frame"].includes(e.type))) {
     const refs=(element.boundElements||[]).filter(b=>b.id!==arrow.id);
     if ([arrow.startBinding?.elementId,arrow.endBinding?.elementId].includes(element.id)) refs.push({id:arrow.id,type:"arrow"});
     element.boundElements=refs;
@@ -116,7 +116,7 @@ export function readScene(graph,elements) {
       fill:box.backgroundColor,border:box.strokeColor,labelColor:text?.strokeColor??old?.labelColor??"#182532",
       note:legacyNote(box)??old?.note??"",assetId:scene.find(e=>e.customData?.nodeId===box.id && e.customData?.assetId)?.customData.assetId??null};
   });
-  const boxes=new Map(nodes.map(n=>[n.id,n]));
+  const boxes=new Map([...nodes,...scene.filter(e=>e.type==="frame")].map(n=>[n.id,n]));
   const edges=scene.filter(e=>e.type==="arrow" && !e.customData?.assetId).flatMap(arrow=>{
     const a=arrow.startBinding,b=arrow.endBinding;
     if (!boxes.has(a?.elementId)||!boxes.has(b?.elementId)) return [];

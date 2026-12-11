@@ -33,6 +33,25 @@ beforeEach(() => {
 
 const { h } = window;
 
+it("zooms with Alt-wheel and pans with plain wheel", async () => {
+  const { container } = await render(<Excalidraw />);
+  const canvas = container.querySelector("canvas.interactive")!;
+  const initialZoom = h.state.zoom.value;
+
+  fireEvent.wheel(canvas, { altKey: true, deltaY: -10 });
+  const zoomedIn = h.state.zoom.value;
+  expect(zoomedIn).toBeGreaterThan(initialZoom);
+
+  fireEvent.wheel(canvas, { altKey: true, deltaY: 10 });
+  const zoomedOut = h.state.zoom.value;
+  expect(zoomedOut).toBeLessThan(zoomedIn);
+
+  const scrollY = h.state.scrollY;
+  fireEvent.wheel(canvas, { deltaY: 10 });
+  expect(h.state.zoom.value).toBe(zoomedOut);
+  expect(h.state.scrollY).toBeLessThan(scrollY);
+});
+
 describe("move element", () => {
   it("rectangle", async () => {
     const { getByToolName, container } = await render(<Excalidraw />);

@@ -106,7 +106,7 @@ export function editTopology(scene, operation) {
       } : {}) }));
   }
 
-  const { name, kind, sourceId, targetId, memberIds, ...geometry } = item ?? patch;
+  const { name, kind, sourceId, targetId, memberIds, direction, ...geometry } = item ?? patch;
   delete geometry.id;
   Object.assign(element, geometry);
   element.customData = { ...element.customData, diagramsSemantic: {
@@ -117,28 +117,36 @@ export function editTopology(scene, operation) {
     ...(name !== undefined ? { name } : {}),
     ...(kind !== undefined ? { kind } : {})
   } };
-  if (type === "rectangle" && name !== undefined) {
+  if (type !== "frame" && name !== undefined) {
     const label = scene.find(entry => entry.type === "text" && entry.containerId === element.id);
     if (label) Object.assign(label, { text: name, originalText: name });
     else {
       const labelId = crypto.randomUUID();
       scene.push({ id: labelId, type: "text", containerId: element.id,
         x: element.x + 12, y: element.y + 12, text: name, originalText: name,
-        fontSize: 20, fontFamily: 2, textAlign: "center", verticalAlign: "middle" });
+        fontSize: type === "arrow" ? 16 : 20, fontFamily: 2, textAlign: "center", verticalAlign: "middle" });
       element.boundElements = [...(element.boundElements ?? []), { id: labelId, type: "text" }];
     }
   }
   if (type === "frame") {
     element.name = name ?? element.name;
+    if (direction) element.customData.layoutDirection = direction;
+    if (memberIds) {
+      for (const entry of scene) if (entry.frameId === element.id) entry.frameId = null;
+      element.customData.memberOrder = memberIds;
+    }
     for (const memberId of memberIds ?? []) {
-      const member = scene.find(entry => entry.id === memberId && entry.type === "rectangle");
+      const member = scene.find(entry => entry.id === memberId && ["rectangle", "frame"].includes(entry.type));
       if (!member) throw Error("Group member unavailable");
+      for (let ancestor = element; ancestor; ancestor = scene.find(entry => entry.id === ancestor.frameId)) {
+        if (ancestor.id === member.id) throw Error("Group membership cannot contain a cycle");
+      }
       member.frameId = element.id;
     }
   }
   if (type === "arrow") {
     const endpoints = [sourceId ?? element.startBinding?.elementId, targetId ?? element.endBinding?.elementId]
-      .map(endpoint => scene.find(entry => entry.id === endpoint && entry.type === "rectangle"));
+      .map(endpoint => scene.find(entry => entry.id === endpoint && ["rectangle", "frame"].includes(entry.type)));
     if (endpoints.some(endpoint => !endpoint)) throw Error("Edge endpoint unavailable");
     for (const entry of scene) {
       if (entry.boundElements) entry.boundElements = entry.boundElements.filter(binding => binding.id !== element.id);

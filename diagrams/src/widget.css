@@ -28,3 +28,6 @@ main.expanded>aside{overflow:auto}
 .note-preview pre{overflow:auto}
 .note-preview table{border-collapse:collapse}
 .note-preview :is(th,td){border:1px solid currentColor;padding:4px}
+.editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.editor-actions button{display:inline-flex;align-items:center;gap:6px;margin:0}
+.editor-actions button span{font-size:1.1em;line-height:1}

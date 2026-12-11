@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diagrams — the architect’s workflow</title>
+<style>
+:root{--paper:#f5f3eb;--ink:#19272e;--blue:#214fc4;--sky:#e2eaff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:500 32px "Avenir Next",sans-serif}
+#film{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--paper)}
+.scene{position:absolute;inset:0;background:var(--paper);background-image:radial-gradient(#cbd3d3 1.1px,transparent 1.1px);background-size:24px 24px}
+.scene-content{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;padding:88px 124px;gap:30px}
+h1,h2,p{margin:0}
+h1,h2{font-weight:800;letter-spacing:-.055em;line-height:1.04}
+h1{font-size:132px}h2{font-size:88px}
+.kicker,.mono{font:600 23px Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
+.lede{font-size:42px;max-width:1100px}
+.rule{width:140px;height:6px;background:var(--blue);border-radius:4px}
+.evidence{display:grid;grid-template-columns:1fr .82fr 1.3fr;gap:24px;margin-top:20px}
+figure{margin:0;border:1px solid #bcc7cd;border-radius:16px;background:#fcfcf8;overflow:hidden}
+figure img{width:100%;height:315px;object-fit:contain;background:#fcfcf8;display:block}
+figcaption{padding:22px 26px;border-top:1px solid #bcc7cd;font-size:26px;font-weight:700}
+#intro .scene-content,#reveal .scene-content{background:radial-gradient(ellipse at 24% 46%,var(--paper) 18%,transparent 82%)}
+.chip{padding:14px 22px;border-radius:10px;background:var(--sky);color:var(--blue);width:max-content;font-weight:700}
+#demo .scene-content{padding:64px 106px;justify-content:flex-start;gap:22px}
+#demo h2{font-size:68px}
+.window{border:1px solid #aebbc3;border-radius:20px;overflow:hidden;background:#fcfcf8;box-shadow:0 24px 60px #19272e15}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:18px 30px;border-bottom:1px solid #cbd3d3;font-size:26px;font-weight:700}
+.action{border-radius:9px;padding:9px 16px;background:var(--blue);color:#fff;font-size:22px}
+.workspace{display:grid;grid-template-columns:330px 1fr 310px;height:548px}
+.thread,.panel{padding:28px;background:#fcfcf8;font-size:25px}
+.thread{border-right:1px solid #cbd3d3}.panel{border-left:1px solid #cbd3d3}
+.thread p,.panel p{margin-top:22px}
+.prompt{background:var(--sky);padding:18px;border-radius:12px}
+.canvas{position:relative;background:radial-gradient(#bcc9d3 1.3px,transparent 1.3px) 0 0/20px 20px,#f6f9fc;display:flex;align-items:center;justify-content:center;gap:25px}
+.node{position:relative;background:#fcfcf8;border:2px solid #587488;border-radius:13px;text-align:center;padding:21px 13px;width:213px}
+.node strong{display:block;font-size:27px;white-space:nowrap}
+.node small{display:block;margin-top:7px;font:16px Menlo,monospace;color:#405969}
+.arrow{font-size:40px;color:#405969}
+.focus{position:absolute;inset:-9px;border:3px solid var(--blue);border-radius:18px;pointer-events:none}
+.field{padding:12px;border:1px solid #aebbc3;border-radius:7px;margin-top:10px;color:#19272e;font:20px Menlo,monospace}
+.label{font-weight:700}
+.status{position:absolute;bottom:28px;right:28px;background:var(--sky);color:var(--blue);font-weight:700;padding:10px 18px;border-radius:10px}
+.caption{height:58px;position:relative;font-size:33px;font-weight:700;color:var(--blue)}
+.caption span{position:absolute;left:0}
+#end h2{max-width:1330px;font-size:112px}
+</style>
+<script src="assets/gsap.min.js"></script>
+</head>
+<body>
+<main id="film" data-composition-id="diagrams-demo" data-start="0" data-duration="31" data-width="1920" data-height="1080">
+<section class="scene clip" id="intro" data-start="0" data-duration="6.42" data-track-index="2"><div class="scene-content">
+<div class="kicker">A system architect’s workflow</div><h1>I just wanted<br>to edit the diagram.</h1><div class="rule"></div>
+<p class="lede">Right where I was discussing it.</p>
+</div></section>
+<section class="scene clip" id="friction" data-start="6" data-duration="5.92" data-track-index="3"><div class="scene-content">
+<h2>Editing took me out of the flow.</h2>
+<div class="evidence">
+<figure><img src="assets/billing.png" alt="Excalidraw billing panel"><figcaption>Excalidraw+ · Billing</figcaption></figure>
+<figure><img src="assets/signin.png" alt="Mermaid sign-in screen"><figcaption>Mermaid · Sign-in</figcaption></figure>
+<figure><img src="assets/timeout.png" alt="Create Diagram timed out"><figcaption>draw.io · Editor timed out</figcaption></figure>
+</div>
+</div></section>
+<section class="scene clip" id="reveal" data-start="11.5" data-duration="4.57" data-track-index="4"><div class="scene-content">
+<div class="kicker">So I built</div><h1>Diagrams</h1><div class="rule"></div>
+<p class="lede">A semantic architecture editor inside ChatGPT.</p>
+</div></section>
+<section class="scene clip" id="demo" data-start="15.65" data-duration="12.32" data-track-index="5"><div class="scene-content">
+<div class="kicker">Diagrams · Illustrated walkthrough</div><h2>Edit a login flow in the conversation.</h2>
+<div class="window">
+<div class="bar"><span>User login architecture</span><span class="action" id="action">Open editor</span></div>
+<div class="workspace">
+<div class="thread"><strong>Conversation</strong><p class="prompt">Sketch a sign-in architecture for our web app.</p></div>
+<div class="canvas">
+<div class="node"><strong>Web app</strong><small>client</small></div><span class="arrow">→</span>
+<div class="node"><span class="focus"></span><strong id="box-name">Login API</strong><small id="box-kind">untyped</small></div><span class="arrow">→</span>
+<div class="node"><strong>User store</strong><small>database</small></div>
+<span class="status">Diagram saved</span>
+</div>
+<div class="panel"><strong>Box</strong><p class="label">Semantic type</p><div class="field" id="field">Choose a type</div><p>Double-click a box or connector to edit its label.</p></div>
+</div>
+</div>
+<div class="caption"><span id="step-open">Open the editor from the conversation.</span><span id="step-rename">Rename Login API to Auth service.</span><span id="step-type">Set its semantic type to service.</span><span id="step-save">Save the diagram and keep working in chat.</span></div>
+</div></section>
+<section class="scene clip" id="end" data-start="27.55" data-duration="3.45" data-track-index="6"><div class="scene-content">
+<div class="kicker">Diagrams</div><h2>Keep the architecture in the conversation.</h2><div class="rule"></div>
+</div></section>
+<audio id="narration-story" src="assets/story.wav" data-start="0.35" data-duration="15.30" data-track-index="1" data-volume="1"></audio>
+<audio id="narration-edit" src="assets/edit.wav" data-start="16.0" data-duration="11.39" data-track-index="1" data-volume="1"></audio>
+</main>
+<script>
+const tl = gsap.timeline({paused:true});
+window.__timelines = {"diagrams-demo":tl};
+const entrances = [
+  ["#intro",0.2,[".kicker","h1",".rule",".lede"]],
+  ["#friction",6,["h2","figure:nth-child(1)","figure:nth-child(2)","figure:nth-child(3)"]],
+  ["#reveal",11.5,[".kicker","h1",".rule",".lede"]],
+  ["#demo",15.65,[".kicker","h2",".window"]],
+  ["#end",27.55,[".kicker","h2",".rule"]],
+];
+const eases = ["power2.out","power3.out","sine.out"];
+for (const [scene,time,parts] of entrances) {
+  if (scene !== "#intro") {
+    tl.from(scene,{opacity:0,duration:.42,ease:"sine.inOut"},time);
+  }
+  parts.forEach((part,index) => {
+    tl.from(scene+" "+part,{opacity:0,y:22+index*7,duration:.54,ease:eases[index%3]},time+.15+index*.13);
+  });
+}
+tl.from(".panel",{opacity:0,x:22,duration:.42},17.25);
+tl.from(".focus",{opacity:0,duration:.24},18.3);
+tl.from(".status",{opacity:0,y:12,duration:.4},25.85);
+for (const [selector,start,end] of [
+  ["#step-open",16.25,18.55],["#step-rename",18.55,21.1],
+  ["#step-type",21.1,25.2],["#step-save",25.2,28.05],
+]) {
+  tl.fromTo(selector,{opacity:0,y:9},{opacity:1,y:0,duration:.24,immediateRender:true},start);
+  tl.set(selector,{opacity:0},end);
+}
+function changeText(selector,before,after,time) {
+  const element = document.querySelector(selector);
+  const state = {progress:0};
+  tl.to(state,{progress:1,duration:.25,onUpdate(){
+    element.textContent = state.progress < .5 ? before : after;
+  }},time);
+}
+changeText("#action","Open editor","Save",17.25);
+changeText("#box-name","Login API","Auth service",19.45);
+changeText("#box-kind","untyped","service",22.55);
+changeText("#field","Choose a type","service",22.55);
+changeText("#action","Save","Saved",25.75);
+</script>
+</body>
+</html>

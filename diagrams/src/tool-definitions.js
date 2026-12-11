@@ -1,3 +1,4 @@
+import { layoutScene } from "./layout.js";
 import { resolveBlueprintSymbol } from "./blueprint.js";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
@@ -7,6 +8,16 @@ import { createGraph, initialScene, placeArtwork } from "./graph.js";
 const diagramId = z.string().uuid();
 
 export const toolDefinitions = [
+  {
+    name: "layout_diagram",
+    description: "Lay out the current canvas without saving it.",
+    inputShape: { scene: z.array(z.object({ id: z.string(), type: z.string() }).passthrough()) },
+    inputSchema: zodToJsonSchema(z.object({
+      scene: z.array(z.object({ id: z.string(), type: z.string() }).passthrough())
+    }).strict()),
+    visibility: ["app"],
+    run: async (_store, { scene }) => ({ scene: await layoutScene(scene) })
+  },
   {
     name: "open_diagram",
     description: "Open the latest saved diagram inside chat.",
@@ -91,7 +102,7 @@ const node = z.object({
   width: z.number().positive().optional(), height: z.number().positive().optional()
 }).strict();
 const edge = z.object({ ...named, sourceId: id, targetId: id }).strict();
-const group = node.extend({ memberIds: z.array(id).optional() });
+const group = node.extend({ memberIds: z.array(id).optional(), direction: z.enum(["right", "down"]).optional() });
 const operations = z.array(z.union([
   semanticOperation, fillOperation, noteOperation,
   z.object({ op: z.literal("set_symbol"), elementId: id, symbol: id.describe("A supported component kind or Google Cloud product, such as database, compute-worker, or Cloud Run.") }).strict(),
@@ -102,6 +113,7 @@ const operations = z.array(z.union([
   z.object({ op: z.literal("update_edge"), id, patch: edge.partial() }).strict(),
   z.object({ op: z.literal("remove_edge"), id }).strict(),
   z.object({ op: z.literal("add_group"), group: group.extend({ id }) }).strict(),
+  z.object({ op: z.literal("update_group"), id, patch: group.partial() }).strict(),
   z.object({ op: z.literal("remove_group"), id }).strict()
 ])).min(1);
 
@@ -121,6 +133,7 @@ for (const definition of [
     },
     run: async (store, args, owner) => {
       const {graph,nodeIds}=createGraph(args.nodes,args.edges);
+      graph.scene = await layoutScene(graph.scene);
       return {...await store.create(owner,graph),nodeIds};
     }
   },
@@ -135,13 +148,13 @@ for (const definition of [
   },
   {
     name: "update_diagram",
-    description: "Add, update, and remove nodes and edges, add and remove frame groups, edit semantic metadata, and change box fills in one revision-checked batch. Use op set_fill with the elementId and a six-digit hex color. Use op set_symbol to place a semantic icon on a component. Use op update_note with elementId and markdown. Notes append by default. Use operation replace to overwrite or clear a note. Use exact element IDs and the latest revision. Choose a semantic kind based on architectural function, independent of shape (for example gateway, compute-worker, database, queue, or calls). Give each component a short responsibility and include capabilities or tags when supported by the conversation. On arrows, record protocol and sync, async, or stream only when specified. Leave unknown fields unset and ask about consequential gaps. After a conflict, read the latest revision and verify the intended targets before retrying.",
+    description: "Add, update, and remove nodes and edges, add, update, and remove nested frame groups, edit semantic metadata, and change box fills in one revision-checked batch. Group memberIds can contain boxes or groups. Use direction down to stack members in the given order. Connectors can start or end at a group. Use op set_fill with the elementId and a six-digit hex color. Use op set_symbol to place a semantic icon on a component. Use op update_note with elementId and markdown. Notes append by default. Use operation replace to overwrite or clear a note. Use exact element IDs and the latest revision. Choose a semantic kind based on architectural function, independent of shape (for example gateway, compute-worker, database, queue, or calls). Give each component a short responsibility and include capabilities or tags when supported by the conversation. On arrows, record protocol and sync, async, or stream only when specified. Leave unknown fields unset and ask about consequential gaps. After a conflict, read the latest revision and verify the intended targets before retrying.",
     inputShape: { diagramId, baseRevision: diagramId.optional(), baseRevisionId: diagramId.optional(), operations,
-      layout: z.enum(["preserve", "incremental", "full"]).default("preserve") },
+      layout: z.enum(["preserve", "incremental", "full"]).default("full").describe("Legacy layout hint. Every update runs ELK.") },
     run: async (store, args, owner) => {
       const { base, graph } = await store.open(owner, args.diagramId);
       if (base !== (args.baseRevision ?? args.baseRevisionId)) throw Error("Revision changed. Reopen before editing.");
-      let scene = editSemanticScene(initialScene(graph), args.operations.filter(operation => operation.op !== "set_symbol"), args.layout);
+      let scene = editSemanticScene(initialScene(graph), args.operations.filter(operation => operation.op !== "set_symbol"), "preserve");
       const assets = {};
       const files = {};
       for (const operation of args.operations.filter(operation => operation.op === "set_symbol")) {
@@ -152,7 +165,7 @@ for (const definition of [
         files[asset.id] = asset.file;
         scene = placeArtwork(scene, target.id, asset);
       }
-      return store.manual(owner, args.diagramId, base, scene, assets, files);
+      return store.manual(owner, args.diagramId, base, await layoutScene(scene), assets, files);
     }
   }
 ]) {
@@ -171,7 +184,7 @@ export async function callDiagramTool(store, name, input, owner) {
   const result = await definition.run(store, args, owner);
   const { graph, ...summary } = result;
   const response = {
-    ...summary,
+    ...(name === "layout_diagram" ? { laidOut: true } : summary),
     diagramId: graph?.id ?? summary.diagramId,
     nodes: graph?.nodes.map(({ id, label }) => ({ id, label }))
   };
